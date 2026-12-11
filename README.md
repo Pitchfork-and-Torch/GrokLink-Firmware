@@ -26,7 +26,7 @@
 > All RF TX, GPIO drive, and invasive actions require **explicit confirmation** and are subject to **blacklists + audit logs**.
 
 <p align="center">
-  <img src="assets/groklink-architecture-v2.1.1.jpg" alt="GrokLink architecture infographic v2.1.1" width="100%" />
+  <img src="assets/groklink-architecture.jpg" alt="GrokLink architecture infographic showing the USB serial PC bridge" width="100%" />
 </p>
 
 ### First deployment and leisure explore (signals characterization)
@@ -153,6 +153,7 @@ GrokLink-Firmware/
   tools/                    # Patch/apply overlay scripts
   examples/
   assets/                   # Logo and infographics
+    diagram/                # Architecture diagram HTML. render.py stamps VERSION
 ```
 
 ---

@@ -67,4 +67,10 @@ GrokLink-Firmware/
     logo.jpg
     banner.jpg
     groklink-what-it-does.jpg
+    groklink-architecture.jpg
+    groklink-infographic.jpg
+    groklink-architecture-v2.1.1.jpg
+    diagram/
+      groklink-diagram.html
+      render.py
 ```

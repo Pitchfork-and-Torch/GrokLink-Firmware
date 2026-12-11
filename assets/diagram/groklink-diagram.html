@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>GrokLink architecture</title>
+<!-- Version token is replaced by assets/diagram/render.py from the VERSION file. -->
+<style>
+  :root {
+    --bg: #070b12;
+    --cyan: #5ad4ff;
+    --cyan-dim: #1c7eaa;
+    --orange: #ff9a1f;
+    --ink: #eef6ff;
+    --muted: #c5d4e4;
+    --green: #3dff86;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    width: 1280px;
+    height: 720px;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Bahnschrift, "Segoe UI", Arial, sans-serif;
+  }
+  .board {
+    position: relative;
+    width: 1280px;
+    height: 720px;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(36, 110, 180, 0.38), transparent 52%),
+      radial-gradient(ellipse at 78% 42%, rgba(255, 140, 30, 0.07), transparent 36%),
+      linear-gradient(#08101a, #070b12 40%, #05070c);
+  }
+  .board::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(90, 170, 200, 0.16) 1px, transparent 1.2px);
+    background-size: 26px 26px;
+    mask-image: radial-gradient(ellipse at 50% 40%, #000 30%, transparent 78%);
+    pointer-events: none;
+  }
+  .circuits {
+    position: absolute;
+    inset: 0;
+    width: 1280px;
+    height: 720px;
+    pointer-events: none;
+  }
+  .corner {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-color: var(--orange);
+    border-style: solid;
+    z-index: 3;
+  }
+  .corner.tl { top: 14px; left: 16px; border-width: 2px 0 0 2px; }
+  .corner.tr { top: 14px; right: 16px; border-width: 2px 2px 0 0; }
+  .badge {
+    position: absolute;
+    top: 28px;
+    left: 36px;
+    z-index: 4;
+    border: 1.5px solid var(--orange);
+    color: var(--orange);
+    border-radius: 7px;
+    padding: 4px 10px 3px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    background: rgba(12, 8, 2, 0.72);
+  }
+  .header {
+    position: absolute;
+    top: 18px;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    text-align: center;
+  }
+  .title-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 8px;
+  }
+  .hline {
+    width: 86px;
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, #49d4ff, transparent);
+    box-shadow: 0 0 10px #39c8ff;
+  }
+  h1 {
+    margin: 0;
+    font-size: 74px;
+    line-height: 0.95;
+    font-weight: 700;
+    letter-spacing: 0.085em;
+    color: #f7fbff;
+    text-shadow:
+      0 0 10px rgba(150, 230, 255, 0.95),
+      0 0 28px rgba(40, 150, 255, 0.8),
+      0 0 48px rgba(20, 90, 200, 0.45);
+  }
+  .sub {
+    margin-top: 6px;
+    color: var(--orange);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+  }
+  .flow {
+    position: absolute;
+    z-index: 2;
+    left: 28px;
+    right: 28px;
+    top: 148px;
+    height: 368px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .col { text-align: center; }
+  .cap {
+    margin-top: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--orange);
+  }
+  .cap.light {
+    color: #f2f7ff;
+    letter-spacing: 0.01em;
+    font-size: 22px;
+    text-shadow: 0 0 10px rgba(80, 180, 255, 0.25);
+  }
+  .window {
+    width: 176px;
+    height: 156px;
+    border-radius: 8px;
+    border: 2px solid #8ea0b4;
+    background: linear-gradient(#121a24, #0b1016);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 10px 24px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+  }
+  .winbar {
+    height: 26px;
+    background: #1b242f;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 8px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot.r { background: #ff5f57; }
+  .dot.y { background: #febc2e; }
+  .dot.g { background: #28c840; }
+  .wintext {
+    margin-left: 6px;
+    color: #3dff86;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+  .arrow {
+    width: 112px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .arrow.slim { width: 78px; }
+  .alabel {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--orange);
+    white-space: nowrap;
+  }
+  .alabel.cyan { color: #7adfff; }
+  .chev {
+    width: 104px;
+    height: 34px;
+    background: linear-gradient(90deg, #1288c4, #8aefff);
+    clip-path: polygon(0 22%, 68% 22%, 68% 0, 100% 50%, 68% 100%, 68% 78%, 0 78%);
+    filter: drop-shadow(0 0 7px rgba(60, 190, 255, 0.85));
+  }
+  .arrow.slim .chev { width: 72px; }
+  .pill {
+    display: inline-block;
+    border: 1.5px solid var(--orange);
+    color: #ffd7a2;
+    background: rgba(28, 16, 4, 0.88);
+    border-radius: 8px;
+    padding: 3px 8px 2px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  .tower-wrap { position: relative; width: 148px; margin: 8px auto 0; }
+  .usb-badge {
+    position: absolute;
+    left: -6px;
+    bottom: 18px;
+    width: 36px;
+    height: 36px;
+    border-radius: 7px;
+    background: #1a1208;
+    border: 1.5px solid var(--orange);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 10px rgba(255, 154, 31, 0.35);
+  }
+  .survey { margin-bottom: 8px; }
+  .freq {
+    color: var(--orange);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    margin-bottom: 2px;
+    text-align: right;
+    padding-right: 8px;
+  }
+  .rxcap {
+    margin-top: 6px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: #eaf7ff;
+  }
+  .rxcap span {
+    color: #7adfff;
+    text-shadow: 0 0 12px rgba(80, 200, 255, 0.45);
+  }
+  .locks {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 0 8px;
+  }
+  .lock {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid #e0a04a;
+    background: rgba(22, 14, 4, 0.9);
+    color: #f0d3a4;
+    border-radius: 7px;
+    padding: 2px 7px 2px 5px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .tokens { margin-top: 8px; }
+  .tokens-h {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #f4f8ff;
+  }
+  .hex {
+    margin: 4px 0 6px;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 12px;
+    color: #d5ffe6;
+  }
+  .hex i {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    margin-right: 4px;
+  }
+  .footer {
+    position: absolute;
+    z-index: 2;
+    left: 26px;
+    right: 26px;
+    bottom: 14px;
+    height: 168px;
+    display: grid;
+    grid-template-columns: 1.05fr 1.15fr 1.15fr 1.05fr;
+    gap: 8px;
+    padding: 16px 8px 0;
+    border-top: 1px solid rgba(255, 154, 31, 0.45);
+  }
+  .footer .tick {
+    position: absolute;
+    top: -2px;
+    width: 18px;
+    height: 8px;
+    border-top: 3px solid var(--orange);
+  }
+  .footer .tick.l { left: 0; }
+  .footer .tick.r { right: 0; }
+  .cell {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding-top: 4px;
+  }
+  .k {
+    color: #8ae7ff;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    font-size: 15px;
+    margin-bottom: 6px;
+  }
+  .line {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.38;
+  }
+  .ok { color: var(--green); font-weight: 700; }
+  .hot { color: var(--orange); font-weight: 700; }
+  ul.clean {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  ul.clean li {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.38;
+    padding-left: 12px;
+    position: relative;
+  }
+  ul.clean li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--orange);
+  }
+  ul.clean.cyan li::before { background: #7adfff; }
+  .audit {
+    margin-top: 2px;
+    background: #04140c;
+    border: 1px solid #1f8f4c;
+    border-radius: 6px;
+    box-shadow: inset 0 0 16px rgba(40, 255, 120, 0.12), 0 0 10px rgba(40, 255, 120, 0.12);
+    color: #39ff7a;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 12px;
+    line-height: 1.45;
+    padding: 7px 10px 8px;
+    width: 100%;
+  }
+  .audit-h {
+    letter-spacing: 0.12em;
+    font-weight: 700;
+    margin-bottom: 3px;
+    color: #8dffb5;
+  }
+  .led {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #39ff7a;
+    margin-right: 3px;
+    box-shadow: 0 0 5px #39ff7a;
+  }
+</style>
+</head>
+<body>
+  <div class="board">
+    <svg class="circuits" viewBox="0 0 1280 720" aria-hidden="true">
+      <g fill="none" stroke="#1a6f99" stroke-width="1.25" opacity="0.7">
+        <path d="M18 70 H120 V118 H210" />
+        <path d="M18 210 H70 V250" />
+        <path d="M1040 24 H1180 V70 H1255" />
+        <path d="M1188 150 H1255 V230" />
+        <path d="M20 560 H90 V620 H20" />
+        <path d="M1120 640 H1250 V690" />
+        <path d="M430 28 H520 V62" />
+        <path d="M760 40 H860" />
+      </g>
+      <g fill="#2aa4d4">
+        <circle cx="120" cy="70" r="2.3" />
+        <circle cx="210" cy="118" r="2.3" />
+        <circle cx="70" cy="250" r="2.3" />
+        <circle cx="1180" cy="24" r="2.3" />
+        <circle cx="1255" cy="70" r="2.3" />
+        <circle cx="1255" cy="230" r="2.3" />
+        <circle cx="90" cy="620" r="2.3" />
+        <circle cx="1250" cy="640" r="2.3" />
+        <circle cx="520" cy="62" r="2.3" />
+        <circle cx="760" cy="40" r="2.3" />
+      </g>
+    </svg>
+    <span class="corner tl"></span>
+    <span class="corner tr"></span>
+    <div class="badge">FIRMWARE v{{VERSION}}</div>
+    <header class="header">
+      <div class="title-row">
+        <span class="hline"></span>
+        <h1>GROKLINK</h1>
+        <span class="hline"></span>
+      </div>
+      <div class="sub">FIRMWARE // LAB RF CONTROL PLANE</div>
+    </header>
+
+    <div class="flow">
+      <div class="col">
+        <div class="window">
+          <div class="winbar">
+            <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+            <span class="wintext">GROK://LINK_ACTIVE</span>
+          </div>
+          <svg viewBox="0 0 176 128" width="176" height="128" aria-hidden="true">
+            <defs>
+              <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="1.8" result="b" />
+                <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+            </defs>
+            <g filter="url(#glow)" fill="none" stroke="#8af4ff" stroke-width="1.6">
+              <ellipse cx="88" cy="66" rx="34" ry="26" />
+              <path d="M60 66 H38" />
+              <path d="M116 66 H140" />
+              <path d="M88 40 V22" />
+              <path d="M70 50 L54 34" />
+              <path d="M106 50 L124 32" />
+              <path d="M68 82 L52 102" />
+              <path d="M108 82 L126 102" />
+              <path d="M88 66 H116" />
+              <path d="M88 66 V92" />
+              <circle cx="88" cy="66" r="11" fill="#071820" />
+              <circle cx="88" cy="66" r="3.2" fill="#e9fbff" stroke="none" />
+            </g>
+            <g fill="#bff8ff">
+              <circle cx="38" cy="66" r="2.3" />
+              <circle cx="140" cy="66" r="2.3" />
+              <circle cx="88" cy="22" r="2.3" />
+              <circle cx="54" cy="34" r="2.3" />
+              <circle cx="124" cy="32" r="2.3" />
+              <circle cx="52" cy="102" r="2.3" />
+              <circle cx="126" cy="102" r="2.3" />
+            </g>
+          </svg>
+        </div>
+        <div class="cap">GROK CORE</div>
+      </div>
+
+      <div class="arrow">
+        <div class="alabel">USB SERIAL</div>
+        <div class="chev"></div>
+      </div>
+
+      <div class="col">
+        <div class="pill survey">PC multi-band survey</div>
+        <div class="tower-wrap">
+          <svg viewBox="0 0 120 168" width="120" height="168" aria-hidden="true">
+            <defs>
+              <linearGradient id="case" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#d5dee8" />
+                <stop offset="0.45" stop-color="#8ea0b3" />
+                <stop offset="1" stop-color="#5e6e80" />
+              </linearGradient>
+              <linearGradient id="bay" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#163a66" />
+                <stop offset="1" stop-color="#0a1c33" />
+              </linearGradient>
+            </defs>
+            <rect x="18" y="8" width="84" height="150" rx="8" fill="url(#case)" stroke="#2c3846" stroke-width="2" />
+            <rect x="30" y="22" width="60" height="22" rx="3" fill="url(#bay)" stroke="#39b4ff" />
+            <rect x="30" y="52" width="60" height="22" rx="3" fill="url(#bay)" stroke="#39b4ff" />
+            <rect x="30" y="82" width="60" height="22" rx="3" fill="url(#bay)" stroke="#39b4ff" />
+            <circle cx="40" cy="140" r="3" fill="#3dff86" />
+            <rect x="78" y="132" width="14" height="8" rx="1" fill="#243140" />
+            <path d="M102 150 C118 150 124 138 124 128" fill="none" stroke="#9aa8b8" stroke-width="4" stroke-linecap="round" />
+          </svg>
+          <div class="usb-badge" title="USB">
+            <svg viewBox="0 0 32 24" width="26" height="18" aria-hidden="true">
+              <rect x="1.5" y="3" width="20" height="18" rx="2" fill="none" stroke="#ff9a1f" stroke-width="2" />
+              <rect x="6" y="7.5" width="11" height="9" rx="1" fill="#ff9a1f" />
+              <path d="M22 8 h6 v8 h-6" fill="none" stroke="#ff9a1f" stroke-width="2" />
+            </svg>
+          </div>
+        </div>
+        <div class="cap light" style="font-size:20px; letter-spacing:0.01em;">groklink CLI</div>
+      </div>
+
+      <div class="arrow">
+        <div class="alabel cyan">FLIPPER ZERO</div>
+        <div class="chev"></div>
+      </div>
+
+      <div class="col" style="width:292px;">
+        <div class="freq">315 &middot; 433 &middot; 868 &middot; 915 MHz</div>
+        <svg viewBox="0 0 292 132" width="292" height="132" aria-hidden="true">
+          <defs>
+            <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#2a3038" />
+              <stop offset="1" stop-color="#12161b" />
+            </linearGradient>
+          </defs>
+          <rect x="8" y="28" width="210" height="96" rx="16" fill="url(#body)" stroke="#3a4450" stroke-width="2" />
+          <rect x="22" y="42" width="108" height="58" rx="4" fill="#071018" stroke="#67d9ff" stroke-width="1.4" />
+          <text x="76" y="68" text-anchor="middle" fill="#9be7ff" font-family="Consolas, monospace" font-size="11">RX</text>
+          <text x="76" y="88" text-anchor="middle" fill="#eaf8ff" font-family="Bahnschrift, Segoe UI, sans-serif" font-size="16" font-weight="700">LOCK</text>
+          <circle cx="156" cy="78" r="14" fill="none" stroke="#9aa6b2" stroke-width="2" />
+          <circle cx="156" cy="78" r="3" fill="#c5d0da" />
+          <rect x="178" y="62" width="22" height="10" rx="2" fill="#0c1014" stroke="#66717c" />
+          <rect x="178" y="80" width="22" height="10" rx="2" fill="#0c1014" stroke="#66717c" />
+          <text x="112" y="118" text-anchor="middle" fill="#8b97a3" font-family="Bahnschrift, Segoe UI, sans-serif" font-size="9" letter-spacing="1.5">FLIPPER</text>
+          <path d="M176 28 C190 16 206 12 214 4" fill="none" stroke="#c5ced6" stroke-width="2.4" stroke-linecap="round" />
+          <circle cx="214" cy="4" r="2.4" fill="#d5dee6" />
+          <g fill="none" stroke="#ff9a1f" stroke-width="3" stroke-linecap="round" opacity="0.95">
+            <path d="M228 18 q18 16 0 34" />
+            <path d="M242 8 q30 26 0 54" />
+            <path d="M256 0 q40 34 0 70" />
+          </g>
+        </svg>
+        <div class="locks">
+          <span class="lock">
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.2" fill="none" stroke="#f0c27a" stroke-width="1.3"/><path d="M5.2 7 V5.2 a2.8 2.8 0 0 1 5.6 0 V7" fill="none" stroke="#f0c27a" stroke-width="1.3"/></svg>
+            radio lock
+          </span>
+          <span class="lock">
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.2" fill="none" stroke="#f0c27a" stroke-width="1.3"/><path d="M5.2 7 V5.2 a2.8 2.8 0 0 1 5.6 0 V7" fill="none" stroke="#f0c27a" stroke-width="1.3"/></svg>
+            circuit breaker
+          </span>
+        </div>
+        <div class="rxcap"><span>Sub-GHz RX</span> // LAB</div>
+      </div>
+
+      <div class="arrow slim">
+        <div class="chev"></div>
+      </div>
+
+      <div class="col">
+        <svg viewBox="0 0 150 132" width="150" height="132" aria-hidden="true">
+          <defs>
+            <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#16324a" />
+              <stop offset="1" stop-color="#0c1a28" />
+            </linearGradient>
+          </defs>
+          <path d="M75 8 L132 30 V72 C132 104 75 124 75 124 C75 124 18 104 18 72 V30 Z" fill="url(#shield)" stroke="#9ee7ff" stroke-width="6" />
+          <path d="M48 66 L68 86 L104 44" fill="none" stroke="#ff9a1f" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div class="tokens">
+          <div class="tokens-h">CONFIRM TOKENS</div>
+          <div class="hex"><i></i>0xA3F9 &middot; <i></i>0xD72C</div>
+          <div class="pill">confirm tokens</div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <span class="tick l"></span>
+      <span class="tick r"></span>
+      <div class="cell">
+        <svg viewBox="0 0 64 64" width="58" height="58" aria-hidden="true">
+          <rect x="10" y="16" width="44" height="32" rx="10" fill="#10283a" stroke="#7adfff" stroke-width="2.4" />
+          <circle cx="24" cy="32" r="5" fill="#16384e" stroke="#9aefff" stroke-width="1.6" />
+          <circle cx="40" cy="32" r="5" fill="#16384e" stroke="#9aefff" stroke-width="1.6" />
+          <circle cx="24" cy="32" r="2" fill="#d8f7ff" />
+          <circle cx="40" cy="32" r="2" fill="#d8f7ff" />
+          <path d="M22 14 h6 M36 14 h6" stroke="#7adfff" stroke-width="2" stroke-linecap="round" />
+          <circle cx="25" cy="12" r="2" fill="#7adfff" />
+          <circle cx="39" cy="12" r="2" fill="#7adfff" />
+          <rect x="24" y="48" width="16" height="6" rx="2" fill="#10283a" stroke="#7adfff" />
+        </svg>
+        <div>
+          <div class="k">AGENT</div>
+          <div class="line">Status: <span class="ok">LINKED</span></div>
+          <div class="line">Uptime: 14h 37m</div>
+          <div class="line">API: 2</div>
+          <div class="line">MODE: <span class="hot">STRICT</span></div>
+        </div>
+      </div>
+      <div class="cell">
+        <svg viewBox="0 0 64 64" width="58" height="58" aria-hidden="true">
+          <g fill="none" stroke="#ff9a1f" stroke-width="2.4">
+            <circle cx="26" cy="34" r="10" />
+            <path d="M26 20 v4 M26 44 v4 M12 34 h4 M36 34 h4 M16 24 l3 3 M33 41 l3 3 M16 44 l3 -3 M33 27 l3 -3" stroke-linecap="round" />
+            <circle cx="44" cy="24" r="7" />
+            <path d="M44 14 v3 M44 31 v3 M35 24 h3 M50 24 h3" stroke-linecap="round" />
+          </g>
+          <path d="M18 50 q14 -8 28 0" fill="none" stroke="#ffb24a" stroke-width="2" />
+        </svg>
+        <div>
+          <div class="k" style="color:#ffb24a;">SKILLS</div>
+          <ul class="clean">
+            <li>Lab Delta Analysis</li>
+            <li>Spectrum PC Survey</li>
+            <li>Replay Guard</li>
+            <li>Auto-Blacklist</li>
+          </ul>
+        </div>
+      </div>
+      <div class="cell">
+        <svg viewBox="0 0 64 64" width="58" height="58" aria-hidden="true">
+          <g fill="none" stroke="#7adfff" stroke-width="2.3">
+            <circle cx="32" cy="32" r="16" />
+            <circle cx="32" cy="32" r="7" />
+            <path d="M32 10 v8 M32 46 v8 M10 32 h8 M46 32 h8" stroke-linecap="round" />
+          </g>
+          <path d="M26 33 l4 4 l8 -9" fill="none" stroke="#ff9a1f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div>
+          <div class="k">MISSIONS</div>
+          <ul class="clean cyan">
+            <li>Passive Short RX</li>
+            <li>Capture 433MHz Door</li>
+            <li>Log 868MHz Sensor</li>
+          </ul>
+        </div>
+      </div>
+      <div class="cell" style="padding-right:4px;">
+        <div class="audit">
+          <div class="audit-h"><span class="led"></span><span class="led"></span><span class="led"></span> AUDIT LOG</div>
+          <div>23:41:12 &nbsp; RX 433.92 OK</div>
+          <div>23:42:05 &nbsp; DELTA SCAN OK</div>
+          <div>23:43:19 &nbsp; TOKEN CONFIRMED</div>
+          <div>23:44:01 &nbsp; LOCK ACTIVE</div>
+        </div>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
