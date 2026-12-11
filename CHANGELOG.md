@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.4
+
+The shell overlay script no longer deletes a firmware tree's applications_user folder, and it registers the library the same way as the PowerShell script. PowerShell patches are written as UTF-8 without a byte-order mark. Crafted skill stubs whose names start with a digit use a legal C function name. The local metrics page escapes labels. Bridge tests load this checkout.
+
 ## 2.1.3
 
 Lab radio circuit breaker force-trip: radio_trip RPC, gl_radio_breaker_force_open,

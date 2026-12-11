@@ -1,4 +1,4 @@
-# Build & Flash  -  GrokLink v2.1.3
+# Build & Flash  -  GrokLink v2.1.4
 
 ## Prerequisites
 
@@ -18,6 +18,8 @@ cd path\to\GrokLink-Firmware
 .\tools\apply_overlay.ps1 -FirmwareRoot "path\to\flipper-firmware"
 ```
 
+On macOS or Linux, `tools/apply_overlay.sh` copies the same trees and applies the same registration. It does not replace the firmware tree's `applications_user` directory.
+
 The script:
 
 1. Copies `lib/groklink` and `applications/services/grok_agent`
@@ -36,9 +38,9 @@ Expect services list to include **`grok_agent`**. Artifacts under `dist\f7-C\`.
 
 ## Flash
 
-**qFlipper:** Install from file -> select the `.dfu` under `dist\f7-C\` or the GitHub
-Release asset `GrokLink-v2.1.3.dfu` (latest). DFU binaries are **not** stored in git;
-attach them to Releases only.
+**qFlipper:** Install from file -> select the `.dfu` you just built under `dist\f7-C\`.
+Source version is 2.1.4. The last DFU published on GitHub Releases is `GrokLink-v2.1.3.dfu`,
+which can lag this tree. DFU binaries are **not** stored in git.
 
 **CLI:**
 

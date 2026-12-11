@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "groklink"
-version = "2.1.3"
+version = "2.1.4"
 description = "GrokLink PC bridge  -  Flipper Zero hardware control for authorized research"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -18,6 +18,11 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=7.0"]
+
+[project.urls]
+Homepage = "https://github.com/Pitchfork-and-Torch/GrokLink-Firmware"
+Repository = "https://github.com/Pitchfork-and-Torch/GrokLink-Firmware"
+Issues = "https://github.com/Pitchfork-and-Torch/GrokLink-Firmware/issues"
 
 [project.scripts]
 groklink = "groklink.cli:main"

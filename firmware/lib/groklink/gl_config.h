@@ -6,8 +6,8 @@
 
 #define GROKLINK_VERSION_MAJOR 2
 #define GROKLINK_VERSION_MINOR 1
-#define GROKLINK_VERSION_PATCH 3
-#define GROKLINK_VERSION_STRING "2.1.3"
+#define GROKLINK_VERSION_PATCH 4
+#define GROKLINK_VERSION_STRING "2.1.4"
 
 /** JSON RPC API generation (independent of firmware patch) */
 #define GROKLINK_RPC_API 2

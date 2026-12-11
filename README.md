@@ -1,4 +1,4 @@
-# GrokLink Firmware v2.1.3
+# GrokLink Firmware v2.1.4
 
 <p align="center">
   <img src="assets/logo.jpg" alt="GrokLink logo" width="160" />
@@ -14,7 +14,7 @@
   <img src="assets/groklink-lab-poster.png" alt="I feel for the first time - GrokLink lab art" width="100%" />
 </p>
 
-[![Live](https://img.shields.io/badge/site-groklink.jonbailey.xyz-111111)](https://groklink.jonbailey.xyz/)
+[![GrokLink OS site](https://img.shields.io/badge/OS%20site-groklink.jonbailey.xyz-111111)](https://groklink.jonbailey.xyz/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-cyan.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/Pitchfork-and-Torch/GrokLink-Firmware)](https://github.com/Pitchfork-and-Torch/GrokLink-Firmware/releases)
 [![GrokLink OS](https://img.shields.io/badge/GrokLink%20OS-3.0%20Native-blue.svg)](https://github.com/Pitchfork-and-Torch/GrokLink-OS)
@@ -163,13 +163,13 @@ GrokLink-Firmware/
 
 ```powershell
 # Apply overlay into a local Momentum (or official) firmware checkout, then build
-.\tools\apply_overlay.ps1 -FirmwareRoot "C:\path\to\flipper-firmware"
-cd C:\path\to\flipper-firmware
+.\tools\apply_overlay.ps1 -FirmwareRoot "path\to\flipper-firmware"
+cd path\to\flipper-firmware
 .\fbt.cmd COMPACT=1 DEBUG=0
 # Flash via qFlipper using dist\f7-C\*.dfu  (or: .\fbt.cmd flash_usb_full)
 ```
 
-Release builds attach a prebuilt `.dfu` for qFlipper (latest: **v2.1.3** / `GrokLink-v2.1.3.dfu`). Prefer building from source when possible.
+Source version is **2.1.4**. Build from source to flash this tree. A prebuilt `.dfu` on GitHub Releases (last published asset: `GrokLink-v2.1.3.dfu`) can lag this checkout. DFU binaries are not stored in git.
 
 See [docs/BUILD_FLASH.md](docs/BUILD_FLASH.md) and [docs/INTEGRATION_STATUS.md](docs/INTEGRATION_STATUS.md).
 
@@ -188,6 +188,13 @@ py -3 -m groklink.cli connect
 py -3 -m groklink.cli status
 py -3 -m groklink.cli mission list
 py -3 -m groklink.cli hw subghz-rx --freq 433920000 --ms 5000
+```
+
+Offline check, from the repository root (not from inside `bridge/`):
+
+```powershell
+py -3 -m pip install -e "./bridge[dev]"
+py -3 -m pytest
 ```
 
 ### 4) Terminal Grok usage
@@ -228,10 +235,10 @@ Phase 2 PC tools: `groklink lab engagement-init`, `stamp-audit`, `export-csv`,
 | Field | Value |
 |-------|-------|
 | Product | GrokLink Firmware |
-| Version | 2.1.3 |
+| Version | 2.1.4 |
 | Base | Flipper / Momentum firmware (pin a known tag when building) |
 | Agent API | groklink RPC API 2 |
-| Bridge | 2.1.3 |
+| Bridge | 2.1.4 |
 
 ---
 

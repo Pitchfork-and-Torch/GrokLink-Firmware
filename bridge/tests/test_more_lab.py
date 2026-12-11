@@ -44,3 +44,19 @@ def test_curriculum_and_metrics(tmp_path: Path):
     )
     html = build_metrics_html(m, tmp_path / "m.html")
     assert html.exists()
+    hostile = tmp_path / "bad.jsonl"
+    hostile.write_text(
+        json.dumps(
+            {
+                "ts": 2,
+                "metric": "rf.pulses",
+                "value": 1,
+                "tags": {"freq_hz": "<img src=x>"},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    page = build_metrics_html(hostile, tmp_path / "bad.html").read_text(encoding="utf-8")
+    assert "<img" not in page
+    assert "&lt;img" in page

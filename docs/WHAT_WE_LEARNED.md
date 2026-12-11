@@ -2,7 +2,7 @@
 
 **For:** lab operator  
 **About:** Flipper Zero + GrokLink firmware + PC bridge  
-**Status:** product tree is **groklink-2.1.1** (firmware `GROKLINK_VERSION_STRING` + bridge). Flash the matching DFU if the device still reports an older build. Live lab check previously held **strict** safety when multi-band radio storms were avoided.
+**Status:** product tree is **groklink-2.1.4** (firmware `GROKLINK_VERSION_STRING` + bridge). A device can still report an older build until you flash firmware built from this tree. Live lab check previously held **strict** safety when multi-band radio storms were avoided.
 
 ---
 
