@@ -25,3 +25,15 @@ def test_analyze_and_craft(tmp_path: Path) -> None:
     assert (result.out_dir / "manifest.json").exists()
     man = json.loads((result.out_dir / "manifest.json").read_text(encoding="utf-8"))
     assert man["risk_class"] == "passive_rx"
+
+
+def test_craft_digit_name_uses_valid_c_symbol(tmp_path: Path) -> None:
+    log = tmp_path / "sample.jsonl"
+    log.write_text(
+        json.dumps({"action": "subghz_rx", "freq_hz": 315000000}) + "\n",
+        encoding="utf-8",
+    )
+    result = craft_skill_from_log(log, tmp_path / "out", skill_name="433scan")
+    assert result.skill_id == "433scan"
+    stub = (result.out_dir / "fap_stub.c").read_text(encoding="utf-8")
+    assert "int32_t sk_433scan_app(" in stub

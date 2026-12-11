@@ -7,12 +7,17 @@
   Path to firmware repository root (contains applications/, lib/, fbt).
 
 .EXAMPLE
-  .\tools\apply_overlay.ps1 -FirmwareRoot C:\src\flipper-firmware
+  .\tools\apply_overlay.ps1 -FirmwareRoot path\to\flipper-firmware
 #>
 param(
     [Parameter(Mandatory = $true)]
     [string]$FirmwareRoot
 )
+
+function Write-Utf8NoBom([string]$Path, [string]$Text) {
+    $utf8 = New-Object System.Text.UTF8Encoding $false
+    [System.IO.File]::WriteAllText($Path, $Text, $utf8)
+}
 
 $ErrorActionPreference = "Stop"
 $OverlayRoot = Split-Path -Parent $PSScriptRoot
@@ -59,7 +64,7 @@ if (Test-Path $libScons) {
         } else {
             $text = $text -replace '(\n\s*\],\s*\n\))', "`n        `"groklink`",`$1"
         }
-        Set-Content -Path $libScons -Value $text -Encoding UTF8
+        Write-Utf8NoBom -Path $libScons -Text $text
     } else {
         Write-Host "lib/SConscript already lists groklink"
     }
@@ -72,7 +77,7 @@ if (Test-Path $svcFam) {
     if ($fam -notmatch 'grok_agent') {
         Write-Host "Patching services application.fam provides[]"
         $fam = $fam -replace '(provides=\[[^\]]*)(])', "`$1`r`n        `"grok_agent`",`$2"
-        Set-Content -Path $svcFam -Value $fam -Encoding UTF8
+        Write-Utf8NoBom -Path $svcFam -Text $fam
     }
 }
 
@@ -87,12 +92,12 @@ if (Test-Path $targetJson) {
         if ($tj -notmatch '"groklink"') {
             $tj = $tj -replace '("toolbox",)', "`$1`r`n        `"groklink`","
         }
-        Set-Content -Path $targetJson -Value $tj -Encoding UTF8
+        Write-Utf8NoBom -Path $targetJson -Text $tj
     }
 }
 
 $note = Join-Path $FirmwareRoot "GROKLINK_OVERLAY.md"
-@"
+$noteBody = @"
 # GrokLink overlay applied
 
 ## Included
@@ -118,7 +123,8 @@ Copy GrokLink-Firmware/sd_card/groklink -> /ext/groklink on the device.
 - SubGHz RX uses furi_hal_subghz async capture (pulse count).
 - SubGHz/IR full file TX encoders are intentionally conservative until validated.
 - Safety gates remain mandatory for TX-class actions.
-"@ | Set-Content -Path $note -Encoding UTF8
+"@
+Write-Utf8NoBom -Path $note -Text $noteBody
 
 Write-Host ""
 Write-Host "Overlay complete -> $FirmwareRoot"

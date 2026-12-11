@@ -7,6 +7,15 @@ from collections import defaultdict
 from pathlib import Path
 
 
+def _esc(s: str) -> str:
+    return (
+        s.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
 def build_metrics_html(metrics_path: Path, out_html: Path) -> Path:
     rows = []
     if metrics_path.exists():
@@ -27,7 +36,11 @@ def build_metrics_html(metrics_path: Path, out_html: Path) -> Path:
     blocks = []
     for f, pts in sorted(by_freq.items(), key=lambda x: x[0]):
         latest = pts[-1][1] if pts else 0
-        blocks.append(f"<div class='card'><h3>{int(f)/1e6 if f.isdigit() else f} MHz</h3><p>n={len(pts)} latest={latest:.0f}</p></div>")
+        label = f"{int(f) / 1e6}" if f.isdigit() else _esc(f)
+        blocks.append(
+            f"<div class='card'><h3>{label} MHz</h3>"
+            f"<p>n={len(pts)} latest={latest:.0f}</p></div>"
+        )
 
     html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"/><title>GrokLink metrics</title>
 <style>body{{font-family:system-ui;background:#0d1117;color:#e6edf3;margin:2rem}}

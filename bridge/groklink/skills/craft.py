@@ -160,7 +160,9 @@ Default is **passive RX only**. Do not enable TX without authorization and confi
         p.write_text(content, encoding="utf-8")
         written.append(str(p))
 
-    # Optional FAP C stub for ufbt users
+    # Optional FAP C stub for ufbt users.
+    # Skill ids may start with a digit (folder name stays as-is). C symbols cannot.
+    c_name = skill_id if skill_id[:1].isalpha() else f"sk_{skill_id}"
     fap_stub = dest / "fap_stub.c"
     fap_stub.write_text(
         f"""/* Auto-generated FAP stub for skill {skill_id}
@@ -169,7 +171,7 @@ Default is **passive RX only**. Do not enable TX without authorization and confi
  */
 #include <furi.h>
 /* TODO: implement app for {skill_id} */
-int32_t {skill_id}_app(void* p) {{
+int32_t {c_name}_app(void* p) {{
     UNUSED(p);
     return 0;
 }}
